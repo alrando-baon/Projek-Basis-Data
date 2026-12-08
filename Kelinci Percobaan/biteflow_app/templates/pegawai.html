@@ -1,0 +1,105 @@
+{% extends "base.html" %} {% block judul %}Pegawai{% endblock %} {% block isi %}
+{% macro tabel(daftar, peran, kolom_id, kolom_nama) %}
+<div class="tabel-bungkus">
+  <table>
+    <thead>
+      <tr>
+        <th>Nama</th>
+        <th>Nomor telepon</th>
+        <th>Status</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for o in daftar %}
+      <tr>
+        <td><b>{{ o[kolom_nama] }}</b></td>
+        <td>
+          <div class="telp">
+            {% for n in o.no_telp %}<span>{{ n }}</span>{% else %}<span
+              style="background: none; color: var(--redup); padding-left: 0"
+              >Tidak ada</span
+            >{% endfor %}
+          </div>
+        </td>
+        <td>
+          <span class="chip {{ 'aktif' if o.aktif else 'nonaktif' }}"
+            >{{ o.status_aktif }}</span
+          >
+        </td>
+        <td class="angka-kanan">
+          <form
+            method="post"
+            action="{{ url_for('pegawai_status', peran=peran, id_pegawai=o[kolom_id]) }}"
+          >
+            <button class="btn kecil">
+              {{ 'Nonaktifkan' if o.aktif else 'Aktifkan' }}
+            </button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endmacro %}
+
+<div class="judul">
+  <div>
+    <h1>Pegawai</h1>
+    <p>
+      Pegawai tidak dihapus. Yang berhenti bekerja dinonaktifkan agar riwayat
+      pesanan tetap utuh.
+    </p>
+  </div>
+</div>
+
+<details class="tambah">
+  <summary>Tambah pegawai</summary>
+  <form method="post" action="{{ url_for('pegawai_tambah') }}">
+    <div>
+      <label for="pr">Peran</label
+      ><select id="pr" name="peran" style="width: 100%">
+        <option value="pelayan">Pelayan</option>
+        <option value="kasir">Kasir</option>
+      </select>
+    </div>
+    <div>
+      <label for="pn">Nama</label
+      ><input
+        id="pn"
+        name="nama"
+        required
+        maxlength="100"
+        style="width: 100%"
+      />
+    </div>
+    <div>
+      <label for="t1">Nomor telepon utama</label
+      ><input
+        id="t1"
+        name="telp1"
+        inputmode="tel"
+        placeholder="Wajib diisi"
+        required
+        style="width: 100%"
+      />
+    </div>
+    <div>
+      <label for="t2">Nomor telepon kedua</label
+      ><input
+        id="t2"
+        name="telp2"
+        inputmode="tel"
+        placeholder="Boleh dikosongkan"
+        style="width: 100%"
+      />
+    </div>
+    <button class="btn utama">Simpan pegawai</button>
+  </form>
+</details>
+
+<h2 style="margin: 6px 0 12px">Pelayan</h2>
+{{ tabel(pelayan, 'pelayan', 'id_pelayan', 'nama_pelayan') }}
+<h2 style="margin: 30px 0 12px">Kasir</h2>
+{{ tabel(kasir, 'kasir', 'id_kasir', 'nama_kasir') }} {% endblock %}

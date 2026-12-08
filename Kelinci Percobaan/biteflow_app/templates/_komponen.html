@@ -1,0 +1,178 @@
+{# Komponen yang dipakai di beberapa halaman #} {% macro status(p) -%}
+<span class="chip {{ 'lunas' if p.lunas else 'belum' }}"
+  >{{ p.status_pembayaran }}</span
+>
+{%- endmacro %} {% macro stok(m) -%} {% set kelas = 'habis' if m.stok_harian <=
+0 else ('tipis' if m.stok_harian <= batas_stok else '') %}
+<div class="stok {{ kelas }}">
+  <div class="bar">
+    <i style="width: {{ [m.stok_harian * 100 / 30, 100]|min }}%"></i>
+  </div>
+  <b>{{ m.stok_harian }}</b>
+</div>
+{%- endmacro %} {# Struk: dipakai di halaman kasir (dengan tombol aksi) dan
+halaman detail pesanan #} {% macro struk(p, bisa_ubah=false, kasir_aktif=[],
+kategori=none, cari=none, kembalian=none) %}
+<article class="struk {{ 'lunas' if p.lunas else '' }}">
+  <header class="struk-kepala">
+    <div class="toko">BiteFlow Cafe</div>
+    <div class="meja">Meja {{ p.nomor_meja }}</div>
+    <small
+      >Pesanan {{ p.id_pesanan }}<br />{{ p.tanggal_pesanan|tgl }}, {{
+      p.tanggal_pesanan|jam }}<br />Dilayani {{ p.pelayan.nama_pelayan if
+      p.pelayan else '-' }}</small
+    >
+  </header>
+
+  <div class="struk-isi">
+    {% for i in p.items %}
+    <div class="item">
+      <div>
+        <div class="nm">{{ i.menu.nama_menu }}</div>
+        <div class="rinci">{{ i.jumlah }} x {{ i.harga_satuan|rupiah }}</div>
+      </div>
+      <div class="sub">{{ i.subtotal|rupiah }}</div>
+      {% if bisa_ubah %}
+      <div class="atur" style="grid-column: 1 / -1">
+        {% if i.jumlah > 1 %}
+        <form
+          method="post"
+          action="{{ url_for('item_ubah', id_detail=i.id_detail) }}"
+        >
+          <input type="hidden" name="id_pesanan" value="{{ p.id_pesanan }}" />
+          <input
+            type="hidden"
+            name="kategori"
+            value="{{ kategori or '' }}"
+          /><input type="hidden" name="q" value="{{ cari or '' }}" />
+          <input type="hidden" name="jumlah_baru" value="{{ i.jumlah - 1 }}" />
+          <button class="stepper" aria-label="Kurangi {{ i.menu.nama_menu }}">
+            -
+          </button>
+        </form>
+        {% else %}
+        <form
+          method="post"
+          action="{{ url_for('item_hapus', id_detail=i.id_detail) }}"
+        >
+          <input type="hidden" name="id_pesanan" value="{{ p.id_pesanan }}" />
+          <input
+            type="hidden"
+            name="kategori"
+            value="{{ kategori or '' }}"
+          /><input type="hidden" name="q" value="{{ cari or '' }}" />
+          <button
+            class="stepper hapus"
+            aria-label="Hapus {{ i.menu.nama_menu }}"
+          >
+            x
+          </button>
+        </form>
+        {% endif %}
+        <span class="jml">{{ i.jumlah }}</span>
+        <form
+          method="post"
+          action="{{ url_for('item_ubah', id_detail=i.id_detail) }}"
+        >
+          <input type="hidden" name="id_pesanan" value="{{ p.id_pesanan }}" />
+          <input
+            type="hidden"
+            name="kategori"
+            value="{{ kategori or '' }}"
+          /><input type="hidden" name="q" value="{{ cari or '' }}" />
+          <input type="hidden" name="jumlah_baru" value="{{ i.jumlah + 1 }}" />
+          <button class="stepper" aria-label="Tambah {{ i.menu.nama_menu }}">
+            +
+          </button>
+        </form>
+        {% if i.jumlah > 1 %}
+        <form
+          method="post"
+          action="{{ url_for('item_hapus', id_detail=i.id_detail) }}"
+        >
+          <input type="hidden" name="id_pesanan" value="{{ p.id_pesanan }}" />
+          <input
+            type="hidden"
+            name="kategori"
+            value="{{ kategori or '' }}"
+          /><input type="hidden" name="q" value="{{ cari or '' }}" />
+          <button
+            class="stepper hapus"
+            aria-label="Hapus {{ i.menu.nama_menu }}"
+          >
+            x
+          </button>
+        </form>
+        {% endif %}
+      </div>
+      {% endif %}
+    </div>
+    {% else %}
+    <p class="kosong">Belum ada item. Pilih menu di sebelah kiri.</p>
+    {% endfor %}
+  </div>
+
+  <div class="struk-total">
+    <span>Total</span><b>{{ p.total_bayar|rupiah }}</b>
+  </div>
+
+  {% if p.lunas %}
+  <div
+    style="
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 10px;
+    "
+  >
+    <span class="cap">LUNAS</span>
+    <small style="color: var(--redup); text-align: right"
+      >Kasir {{ p.kasir.nama_kasir if p.kasir else '-' }}{% if kembalian is not
+      none %}<br />Kembalian {{ kembalian|rupiah }}{% endif %}</small
+    >
+  </div>
+  {% elif bisa_ubah and p.items %}
+  <form
+    class="struk-bayar"
+    method="post"
+    action="{{ url_for('pesanan_bayar', id_pesanan=p.id_pesanan) }}"
+  >
+    <input type="hidden" name="kategori" value="{{ kategori or '' }}" /><input
+      type="hidden"
+      name="q"
+      value="{{ cari or '' }}"
+    />
+    <div>
+      <label for="id_kasir">Kasir yang menerima</label>
+      <select id="id_kasir" name="id_kasir" required style="width: 100%">
+        {% for k in kasir_aktif %}
+        <option value="{{ k.id_kasir }}">{{ k.nama_kasir }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label for="uang">Uang diterima (tunai)</label>
+      <div class="uang">
+        <input
+          id="uang"
+          type="number"
+          name="uang_diterima"
+          min="0"
+          step="500"
+          inputmode="numeric"
+          placeholder="Kosongkan bila non-tunai"
+        />
+        <button
+          type="button"
+          class="btn kecil"
+          data-pas="{{ p.total_bayar|int }}"
+        >
+          Uang pas
+        </button>
+      </div>
+    </div>
+    <button class="btn bayar">Bayar {{ p.total_bayar|rupiah }}</button>
+  </form>
+  {% endif %}
+</article>
+{% endmacro %}

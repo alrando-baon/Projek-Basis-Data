@@ -1,0 +1,81 @@
+{% extends "base.html" %} {% from "_komponen.html" import status with context %}
+{% block judul %}Pesanan{% endblock %} {% block isi %}
+<div class="judul">
+  <div>
+    <h1>Pesanan</h1>
+    <p>Seluruh transaksi, terbaru di atas.</p>
+  </div>
+  <a class="btn utama" href="{{ url_for('kasir') }}">Buka pesanan baru</a>
+</div>
+<nav class="tab" aria-label="Filter status">
+  <a
+    href="{{ url_for('pesanan_list') }}"
+    {%
+    if
+    not
+    status
+    %}aria-current="true"
+    {%
+    endif
+    %}
+    >Semua</a
+  >
+  <a
+    href="{{ url_for('pesanan_list', status='Belum Lunas') }}"
+     {% if status == 'Belum Lunas' %}aria-current="true"{% endif %}
+    >Belum lunas</a
+  >
+  <a
+    href="{{ url_for('pesanan_list', status='Lunas') }}"
+     {% if status == 'Lunas' %}aria-current="true"{% endif %}
+    >Lunas</a
+  >
+</nav>
+<div class="tabel-bungkus">
+  <table>
+    <thead>
+      <tr>
+        <th>Pesanan</th>
+        <th>Waktu</th>
+        <th>Meja</th>
+        <th>Pelayan</th>
+        <th>Kasir</th>
+        <th class="angka-kanan">Item</th>
+        <th class="angka-kanan">Total</th>
+        <th>Status</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for p in daftar %}
+      <tr>
+        <td><b>{{ p.id_pesanan }}</b></td>
+        <td>{{ p.tanggal_pesanan|tgl }}, {{ p.tanggal_pesanan|jam }}</td>
+        <td>{{ p.nomor_meja }}</td>
+        <td>{{ p.pelayan.nama_pelayan if p.pelayan else '-' }}</td>
+        <td>{{ p.kasir.nama_kasir if p.kasir else '-' }}</td>
+        <td class="angka-kanan">{{ p.jumlah_item }}</td>
+        <td class="angka-kanan">{{ p.total_bayar|rupiah }}</td>
+        <td>{{ status(p) }}</td>
+        <td class="angka-kanan">
+          {% if p.lunas %}<a
+            class="btn kecil"
+            href="{{ url_for('pesanan_detail', id_pesanan=p.id_pesanan) }}"
+            >Lihat struk</a
+          >
+          {% else %}<a
+            class="btn kecil utama"
+            href="{{ url_for('kasir', pesanan=p.id_pesanan) }}"
+            >Lanjutkan</a
+          >{% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr>
+        <td colspan="9" class="kosong">Belum ada pesanan pada filter ini.</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,195 @@
+{% extends "base.html" %} {% from "_komponen.html" import struk with context %}
+{% block judul %}Kasir{% endblock %} {% block isi %}
+<div class="judul">
+  <div>
+    <h1>Kasir</h1>
+    <p>
+      {% if not pesanan %}Buka pesanan untuk sebuah meja, lalu pilih menu.{%
+      elif pesanan.lunas %}Pesanan meja {{ pesanan.nomor_meja }} sudah
+      dibayar.{% else %}Mengisi pesanan meja {{ pesanan.nomor_meja }}. Klik menu
+      untuk menambahkan.{% endif %}
+    </p>
+  </div>
+  {% if pesanan %}<a class="btn" href="{{ url_for('kasir') }}">Pesanan lain</a
+  >{% endif %}
+</div>
+
+<div class="pos">
+  <section class="pos-kiri">
+    {% if not pesanan %}
+    <div class="buka">
+      <h2>Buka pesanan baru</h2>
+      <form method="post" action="{{ url_for('pesanan_baru') }}">
+        <div>
+          <label for="nomor_meja">Nomor meja</label>
+          <select
+            id="nomor_meja"
+            name="nomor_meja"
+            required
+            style="width: 100%"
+          >
+            {% for n in range(1, jumlah_meja + 1) %}
+            <option
+              value="{{ n }}"
+              {%
+              if
+              n
+              in
+              meja_terpakai
+              %}disabled{%
+              endif
+              %}
+            >
+              Meja {{ n }}{% if n in meja_terpakai %} (terpakai){% endif %}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label for="id_pelayan">Pelayan</label>
+          <select
+            id="id_pelayan"
+            name="id_pelayan"
+            required
+            style="width: 100%"
+          >
+            {% for p in pelayan %}
+            <option value="{{ p.id_pelayan }}">{{ p.nama_pelayan }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <button class="btn utama">Buka pesanan</button>
+      </form>
+    </div>
+
+    <h2 style="margin-bottom: 6px">Belum dibayar</h2>
+    <p style="color: var(--redup); margin-bottom: 14px">
+      Pilih salah satu untuk melanjutkan.
+    </p>
+    <div class="rel">
+      {% for p in aktif %}
+      <a class="tiket" href="{{ url_for('kasir', pesanan=p.id_pesanan) }}">
+        <div class="meja"><span>Meja</span>{{ p.nomor_meja }}</div>
+        <div class="baris">
+          <span>{{ p.jumlah_item }} item</span
+          ><span>{{ p.tanggal_pesanan|jam }}</span>
+        </div>
+        <div class="total">{{ p.total_bayar|rupiah }}</div>
+      </a>
+      {% else %}
+      <p class="kosong">Semua pesanan sudah dibayar.</p>
+      {% endfor %}
+    </div>
+
+    {% elif pesanan.lunas %}
+    <div class="selesai">
+      <h2>Pembayaran selesai</h2>
+      <p>
+        Total {{ pesanan.total_bayar|rupiah }}, diterima oleh {{
+        pesanan.kasir.nama_kasir if pesanan.kasir else '-' }}.
+      </p>
+      {% if kembalian is not none %}
+      <div>
+        <span style="color: #14583a">Kembalian</span>
+        <div class="kembali">{{ kembalian|rupiah }}</div>
+      </div>
+      {% endif %}
+      <div class="sebaris" style="flex-wrap: wrap">
+        <button class="btn utama" onclick="window.print()">Cetak struk</button>
+        <a class="btn" href="{{ url_for('kasir') }}">Pesanan baru</a>
+      </div>
+    </div>
+
+    {% else %}
+    <div class="pos-bar">
+      <form method="get" action="{{ url_for('kasir') }}" role="search">
+        <input type="hidden" name="pesanan" value="{{ pesanan.id_pesanan }}" />
+        {% if kategori %}<input
+          type="hidden"
+          name="kategori"
+          value="{{ kategori }}"
+        />{% endif %}
+        <input
+          type="search"
+          name="q"
+          value="{{ cari }}"
+          placeholder="Cari menu"
+          aria-label="Cari menu"
+        />
+      </form>
+    </div>
+    <nav class="chips" aria-label="Kategori menu">
+      <a
+        href="{{ url_for('kasir', pesanan=pesanan.id_pesanan, q=cari or none) }}"
+        {%
+        if
+        not
+        kategori
+        %}aria-current="true"
+        {%
+        endif
+        %}
+        >Semua</a
+      >
+      {% for k in daftar_kategori %}
+      <a
+        href="{{ url_for('kasir', pesanan=pesanan.id_pesanan, kategori=k, q=cari or none) }}"
+        {% if kategori == k %}aria-current="true"{% endif %}
+        >{{ k }}</a
+      >
+      {% endfor %}
+    </nav>
+    <div class="grid-menu">
+      {% for m in menu %}
+      <form
+        method="post"
+        action="{{ url_for('item_tambah', id_pesanan=pesanan.id_pesanan) }}"
+      >
+        <input type="hidden" name="id_menu" value="{{ m.id_menu }}" />
+        <input type="hidden" name="jumlah" value="1" />
+        <input
+          type="hidden"
+          name="kategori"
+          value="{{ kategori or '' }}"
+        /><input type="hidden" name="q" value="{{ cari or '' }}" />
+        <button
+          class="ubin {{ m.kategori|lower }}"
+          {%
+          if
+          not
+          m.tersedia
+          %}disabled{%
+          endif
+          %}
+        >
+          <span class="nama">{{ m.nama_menu }}</span>
+          <span class="harga">{{ m.harga|rupiah }}</span>
+          <span
+            class="stok-kecil {{ 'tipis' if m.stok_harian <= batas_stok else '' }}"
+            >{% if m.tersedia %}Stok {{ m.stok_harian }}{% else %}Habis{% endif
+            %}</span
+          >
+        </button>
+      </form>
+      {% else %}
+      <p class="kosong">Tidak ada menu yang cocok.</p>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </section>
+
+  <aside class="pos-kanan" aria-label="Struk pesanan">
+    {% if pesanan %} {{ struk(pesanan, bisa_ubah=not pesanan.lunas,
+    kasir_aktif=kasir_aktif, kategori=kategori, cari=cari, kembalian=kembalian)
+    }} {% if pesanan.lunas %}
+    <div class="aksi-bawah">
+      <button class="btn" onclick="window.print()">Cetak struk</button>
+    </div>
+    {% endif %} {% else %}
+    <div class="struk kosong-struk">
+      Struk akan muncul di sini setelah pesanan dibuka.
+    </div>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

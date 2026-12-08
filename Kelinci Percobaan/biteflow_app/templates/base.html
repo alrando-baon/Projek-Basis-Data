@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{% block judul %}BiteFlow{% endblock %} - BiteFlow Cafe POS</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='style.css') }}"
+    />
+  </head>
+  <body>
+    {% macro ikon(nama) -%}
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.8"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      {%- if nama == 'index' %}
+      <rect x="3" y="3" width="7" height="9" rx="1.5" />
+      <rect x="14" y="3" width="7" height="5" rx="1.5" />
+      <rect x="14" y="12" width="7" height="9" rx="1.5" />
+      <rect x="3" y="16" width="7" height="5" rx="1.5" />
+      {%- elif nama == 'kasir' %}
+      <path d="M5 3h14v18l-2.3-1.6L14.4 21 12 19.4 9.6 21l-2.3-1.6L5 21z" />
+      <path d="M9 8h6M9 12h6" />
+      {%- elif nama == 'pesanan' %}
+      <path d="M8 6h12M8 12h12M8 18h12" />
+      <path d="M3.5 6h.01M3.5 12h.01M3.5 18h.01" />
+      {%- elif nama == 'menu' %}
+      <path d="M5 8h12v5a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5z" />
+      <path d="M17 9h1.5a2.5 2.5 0 0 1 0 5H17" />
+      <path d="M8 3v2M12 3v2" />
+      {%- elif nama == 'pegawai' %}
+      <circle cx="9" cy="8" r="3.2" />
+      <path d="M3 20c.5-3.4 3-5.2 6-5.2s5.5 1.8 6 5.2" />
+      <path d="M16 5.2a3 3 0 0 1 0 5.6M18.5 15c1.6.7 2.6 2.2 3 5" />
+      {%- endif %}
+    </svg>
+    {%- endmacro %}
+    <div class="app">
+      <aside class="side">
+        <div class="brand">BiteFlow<small>Kasir dan pesanan kafe</small></div>
+        <nav class="nav" aria-label="Menu utama">
+          {% for kode, nama in
+          [('index','Ringkasan'),('kasir','Kasir'),('pesanan','Pesanan'),('menu','Menu'),('pegawai','Pegawai')]
+          %}
+          <a
+            href="{{ url_for('index' if kode == 'index' else kode + ('_list' if kode != 'kasir' else '')) }}"
+            {%if halaman == kode %} aria-current="page"{% endif %}
+            >{{ ikon(kode) }}{{ nama }}</a
+          >
+          {% endfor %}
+        </nav>
+      </aside>
+      <main class="main">
+        <div class="toasts" role="status" aria-live="polite">
+          {% for kategori, pesan in get_flashed_messages(with_categories=true)
+          %}
+          <div class="toast {{ kategori }}">{{ pesan }}</div>
+          {% endfor %}
+        </div>
+        {% block isi %}{% endblock %}
+      </main>
+    </div>
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+  </body>
+</html>

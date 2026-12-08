@@ -1,0 +1,168 @@
+{% extends "base.html" %} {% from "_komponen.html" import stok with context %}
+{% block judul %}Menu{% endblock %} {% block isi %}
+<div class="judul">
+  <div>
+    <h1>Menu</h1>
+    <p>Harga dan stok harian. Stok berkurang otomatis saat menu dipesan.</p>
+  </div>
+</div>
+
+<details class="tambah">
+  <summary>Tambah menu baru</summary>
+  <form method="post" action="{{ url_for('menu_tambah') }}">
+    <div>
+      <label for="nm">Nama menu</label
+      ><input
+        id="nm"
+        name="nama_menu"
+        required
+        maxlength="100"
+        style="width: 100%"
+      />
+    </div>
+    <div>
+      <label for="kt">Kategori</label>
+      <select id="kt" name="kategori" style="width: 100%">
+        {% for k in daftar_kategori %}
+        <option>{{ k }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label for="hg">Harga (Rp)</label
+      ><input
+        id="hg"
+        name="harga"
+        type="number"
+        min="0"
+        step="500"
+        required
+        style="width: 100%"
+      />
+    </div>
+    <div>
+      <label for="sk">Stok awal</label
+      ><input
+        id="sk"
+        name="stok"
+        type="number"
+        min="0"
+        value="20"
+        required
+        style="width: 100%"
+      />
+    </div>
+    <button class="btn utama">Simpan menu</button>
+  </form>
+</details>
+
+<nav class="tab" aria-label="Filter kategori">
+  <a
+    href="{{ url_for('menu_list') }}"
+    {%
+    if
+    not
+    kategori
+    %}aria-current="true"
+    {%
+    endif
+    %}
+    >Semua</a
+  >
+  {% for k in daftar_kategori %}<a
+    href="{{ url_for('menu_list', kategori=k) }}"
+    {% if kategori == k %}aria-current="true"{% endif %}
+    >{{ k }}</a
+  >{% endfor %}
+</nav>
+
+<div class="tabel-bungkus">
+  <table>
+    <thead>
+      <tr>
+        <th>Menu</th>
+        <th>Kategori</th>
+        <th class="angka-kanan">Harga</th>
+        <th>Stok</th>
+        <th>Isi stok</th>
+        <th>Ubah</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for m in daftar %}
+      <tr>
+        <td><b>{{ m.nama_menu }}</b></td>
+        <td>
+          <span class="kat {{ m.kategori|lower }}">{{ m.kategori }}</span>
+        </td>
+        <td class="angka-kanan">{{ m.harga|rupiah }}</td>
+        <td>{{ stok(m) }}</td>
+        <td>
+          <form
+            class="sebaris"
+            method="post"
+            action="{{ url_for('menu_stok', id_menu=m.id_menu) }}"
+          >
+            <input
+              name="jumlah"
+              type="number"
+              min="1"
+              value="10"
+              aria-label="Jumlah stok untuk {{ m.nama_menu }}"
+            />
+            <button class="btn kecil">Tambah</button>
+          </form>
+        </td>
+        <td>
+          <details class="edit">
+            <summary>Ubah</summary>
+            <form
+              class="kolom"
+              method="post"
+              action="{{ url_for('menu_ubah', id_menu=m.id_menu) }}"
+            >
+              <div>
+                <label>Nama</label
+                ><input
+                  name="nama_menu"
+                  value="{{ m.nama_menu }}"
+                  required
+                  style="width: 100%"
+                />
+              </div>
+              <div>
+                <label>Kategori</label
+                ><select name="kategori" style="width: 100%">
+                  {% for k in daftar_kategori %}
+                  <option {% if k == m.kategori %}selected{% endif %}>
+                    {{ k }}
+                  </option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div>
+                <label>Harga (Rp)</label
+                ><input
+                  name="harga"
+                  type="number"
+                  min="0"
+                  step="500"
+                  value="{{ m.harga|int }}"
+                  required
+                  style="width: 100%"
+                />
+              </div>
+              <button class="btn kecil utama">Simpan perubahan</button>
+            </form>
+          </details>
+        </td>
+      </tr>
+      {% else %}
+      <tr>
+        <td colspan="6" class="kosong">Belum ada menu.</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

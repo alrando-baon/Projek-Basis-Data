@@ -1,0 +1,132 @@
+{% extends "base.html" %} {% from "_komponen.html" import status with context %}
+{% block judul %}Ringkasan{% endblock %} {% block isi %}
+<div class="judul">
+  <div>
+    <h1>Ringkasan</h1>
+    <p>Kondisi kafe berdasarkan pesanan yang tercatat.</p>
+  </div>
+  <a class="btn utama" href="{{ url_for('kasir') }}">Buka kasir</a>
+</div>
+
+<h2 style="margin-bottom: 6px">Pesanan yang sedang berjalan</h2>
+<p style="color: var(--redup); margin-bottom: 14px">
+  {{ r.jumlah_aktif }} pesanan belum dibayar
+</p>
+<div class="rel">
+  {% for p in r.tiket_aktif %}
+  <a class="tiket" href="{{ url_for('kasir', pesanan=p.id_pesanan) }}">
+    <div class="meja"><span>Meja</span>{{ p.nomor_meja }}</div>
+    <div class="baris"><span>{{ p.pelayan.nama_pelayan }}</span></div>
+    <div class="baris">
+      <span>{{ p.jumlah_item }} item</span
+      ><span>{{ p.tanggal_pesanan|jam }}</span>
+    </div>
+    <div class="total">{{ p.total_bayar|rupiah }}</div>
+  </a>
+  {% endfor %}
+  <a class="tiket baru" href="{{ url_for('kasir') }}">Buka pesanan baru</a>
+</div>
+
+<div class="angka">
+  <div>
+    <b>{{ r.total_pendapatan|rupiah }}</b
+    ><span>pendapatan dari {{ r.jumlah_lunas }} pesanan lunas</span>
+  </div>
+  <div><b>{{ r.item_terjual }}</b><span>porsi terjual</span></div>
+  <div>
+    <b>{{ r.stok_menipis|length }}</b
+    ><span>menu dengan stok {{ batas_stok }} atau kurang</span>
+  </div>
+</div>
+
+<div class="dua">
+  <section class="panel">
+    <h2>Pendapatan per hari</h2>
+    {% set maks = r.pendapatan_harian|map(attribute='total_pendapatan')|max if
+    r.pendapatan_harian else 1 %} {% for h in r.pendapatan_harian %}
+    <div class="bar-baris">
+      <span>{{ h.tanggal|tgl }}</span>
+      <div class="bar">
+        <i
+          style="width: {{ (h.total_pendapatan * 100 / maks)|round|int }}%"
+        ></i>
+      </div>
+      <span class="nilai">{{ h.total_pendapatan|rupiah }}</span>
+    </div>
+    {% else %}
+    <p class="kosong">Belum ada pesanan lunas.</p>
+    {% endfor %}
+  </section>
+
+  <section class="panel">
+    <h2>Menu terlaris</h2>
+    {% set mx = r.menu_terlaris[0].total_terjual if r.menu_terlaris else 1 %} {%
+    for m in r.menu_terlaris %}
+    <div class="bar-baris menu">
+      <span>{{ m.nama_menu }}</span>
+      <div class="bar">
+        <i style="width: {{ (m.total_terjual * 100 / mx)|round|int }}%"></i>
+      </div>
+      <span class="nilai">{{ m.total_terjual }}</span>
+    </div>
+    {% else %}
+    <p class="kosong">Belum ada penjualan.</p>
+    {% endfor %}
+  </section>
+
+  <section class="panel">
+    <h2>Kinerja kasir</h2>
+    <div class="tabel-bungkus">
+      <table>
+        <thead>
+          <tr>
+            <th>Kasir</th>
+            <th class="angka-kanan">Pesanan lunas</th>
+            <th class="angka-kanan">Pendapatan</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for k in r.rekap_kasir %}
+          <tr>
+            <td>{{ k.nama_kasir }}</td>
+            <td class="angka-kanan">{{ k.jumlah_pesanan_lunas }}</td>
+            <td class="angka-kanan">{{ k.total_pendapatan|rupiah }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Stok yang perlu diisi</h2>
+    {% if r.stok_menipis %}
+    <div class="tabel-bungkus">
+      <table>
+        <thead>
+          <tr>
+            <th>Menu</th>
+            <th class="angka-kanan">Sisa</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for m in r.stok_menipis %}
+          <tr>
+            <td>{{ m.nama_menu }}</td>
+            <td class="angka-kanan"><b>{{ m.stok_harian }}</b></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p style="margin-top: 12px">
+      <a class="btn kecil" href="{{ url_for('menu_list') }}"
+        >Isi stok di halaman menu</a
+      >
+    </p>
+    {% else %}
+    <p class="kosong">Semua menu masih punya stok di atas {{ batas_stok }}.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
